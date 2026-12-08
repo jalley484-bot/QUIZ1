@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data Detective: The Comeback</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:Georgia,serif;background:#faf7f0;color:#111}
+.top{background:#111;color:#fff;text-align:center;padding:10px;font-family:system-ui;font-size:13px;letter-spacing:.1em}
+.wrap{max-width:720px;margin:0 auto;padding:24px 18px 60px;text-align:center}
+h1{font-size:42px;line-height:.95;margin:14px 0 6px} h1 span{color:#c1272d}
+.sub{color:#444;font-size:17px}
+.bar{display:flex;justify-content:space-between;font-family:system-ui;font-weight:700;font-size:14px;margin:18px 0}
+.progress{height:10px;background:#e8e0d0;border-radius:999px;overflow:hidden} .fill{height:100%;background:#c1272d;width:0%;transition:width .3s}
+.card{background:#fff;border:3px solid #111;border-radius:14px;padding:22px;margin:18px 0;text-align:left}
+.doc{background:#fff8e6;border:1px dashed #999;padding:14px;border-radius:10px;font-size:15px;margin:10px 0}
+button.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid #111;border-radius:10px;padding:14px;margin:10px 0;font-size:16px;cursor:pointer;font-family:system-ui}
+button.opt:hover{background:#111;color:#fff}
+button.opt.correct{background:#d9f2d9;border-color:#1a7a1a} button.opt.wrong{background:#fde0e0;border-color:#c1272d}
+.feedback{border-radius:10px;padding:14px;margin-top:12px;font-family:system-ui;display:none}
+.feedback.show{display:block} .good{background:#e6f7e6} .bad{background:#fdecec}
+.btn{display:inline-block;background:#c1272d;color:#fff!important;text-decoration:none;padding:14px 22px;border-radius:10px;font-family:system-ui;font-weight:900;margin:8px 4px}
+.btn.black{background:#111} .small{font-size:12px;color:#666;font-family:system-ui}
+#next{display:none;background:#111;color:#fff;border:0;padding:14px 22px;border-radius:10px;font-weight:900;cursor:pointer;font-family:system-ui;margin-top:10px}
+</style></head>
+<body><div class="top">DATA DETECTIVE • THE COMEBACK</div>
+<div class="wrap">
+<h1>DATA DETECTIVE<br><span>THE COMEBACK</span></h1>
+<p class="sub">Spot what's wrong. Pick the right move. Keep the receipts.<br><b>8 cases. No login. Free.</b></p>
+<div class="bar"><span id="progText">Case 1 of 8</span><span id="scoreText">Score: 0 / 8 • Streak: 0</span></div>
+<div class="progress"><div class="fill" id="fill"></div></div>
+<div class="card" id="card"></div>
+<button id="next">Next Case →</button>
+<div id="end" style="display:none"></div>
+<p class="small" style="margin-top:24px">Not legal advice. Informational / educational only. • <a href="index.html">Back to Hub</a> • <a href="landing.html">Get The Manual — $9.99</a></p>
+</div>
+<script>
+const cases=[
+{doc:"💧 CASE 1 — WATER BILL: Last month $68. This month $142. No leak, no guests, no new appliances.",q:"What's your first move?",opts:["Pay it immediately so they don't shut you off","Photograph meter + bill, start a running note, get a reference number","Ignore it and hope it fixes itself"],correct:1,why:"Correct! Photograph first, pay later. Evidence + reference number = power."},
+{doc:"🚨 CASE 2 — SHUTOFF NOTICE on your door: 'Pay $210 by Friday or service disconnected.'",q:"What do you do TODAY?",opts:["Throw it away — it's probably a mistake","Panic-pay without asking anything","Ask IN WRITING: exact amount, deadline, hardship/medical hold options, and 'I dispute this — hold shutoff while investigated'"],correct:2,why:"Correct! In writing, same day. Ask for amount + deadline + hold options, and put your dispute in writing."},
+{doc:"💳 CASE 3 — CREDIT REPORT: You see an account you NEVER opened, balance $1,400, marked late.",q:"Best move?",opts:["Pay a credit-repair company to fix it","Dispute with each bureau separately + attach ID + proof","Dispute once and assume all 3 bureaus fix it"],correct:1,why:"Correct! One bureau does NOT fix the others. Dispute with Equifax, Experian, AND TransUnion separately."},
+{doc:"📞 CASE 4 — PHONE AGENT: 'We have no record of that call.'",q:"What beats that line?",opts:["Call again and argue louder","Send a written follow-up: 'Confirming our call at [time], I spoke with [name], ref #[number], you said [next step]'","Give up"],correct:1,why:"Correct! A written follow-up turns a vanishing call into evidence."},
+{doc:"🏛️ CASE 5 — AGENCY ignores your request for 3 weeks.",q:"Next move?",opts:["Wait forever","Send a written request with 10-14 day deadline + calendar reminder + follow-up quoting original date","Send the same vague message again"],correct:1,why:"Correct! Deadline + calendar + quote the original date."},
+{doc:"😤 CASE 6 — AGENT refuses to give name or ID.",q:"What do you do?",opts:["Yell","Write down: 'Agent refused name/ID at [time] on [date]' + ask for supervisor + new reference #","Hang up and forget it"],correct:1,why:"Correct! A documented refusal IS evidence."},
+{doc:"📄 CASE 7 — CREDIT DISPUTE comes back 'VERIFIED' — they say it's correct.",q:"Do you stop?",opts:["Accept it","Re-dispute with clearer proof + add consumer statement + file CFPB complaint with timeline","Delete everything"],correct:1,why:"Correct! 'Verified' is not the end. New proof + your statement + CFPB complaint = second pressure point."},
+{doc:"👵 CASE 8 — Someone you help HATES apps and new systems.",q:"How do you help?",opts:["Force them onto a new app","Use their channel (text/call), ONE next action, confirm done in same channel","Give them 5 things to do at once"],correct:1,why:"Correct! They want the outcome, not a login. One action, their channel, confirm when done."}
+];
+let idx=0, score=0, streak=0, answered=false;
+const card=document.getElementById('card'), next=document.getElementById('next');
+function render(){
+  answered=false; next.style.display='none';
+  const c=cases[idx];
+  document.getElementById('progText').textContent=`Case ${idx+1} of 8`;
+  document.getElementById('fill').style.width=`${(idx/8)*100}%`;
+  document.getElementById('scoreText').textContent=`Score: ${score} / 8 • Streak: ${streak}`;
+  card.innerHTML=`<div class="doc">${c.doc}</div><h2 style="margin:8px 0">${c.q}</h2>`+c.opts.map((o,i)=>`<button class="opt" onclick="pick(${i})">${o}</button>`).join('')+`<div class="feedback" id="fb"></div>`;
+}
+window.pick=function(i){
+  if(answered) return; answered=true;
+  const c=cases[idx]; const btns=document.querySelectorAll('.opt'); const fb=document.getElementById('fb');
+  btns[c.correct].classList.add('correct');
+  if(i===c.correct){ score++; streak++; fb.className='feedback show good'; fb.innerHTML=`<b>✅ Correct!</b> ${c.why}`; }
+  else{ streak=0; btns[i].classList.add('wrong'); fb.className='feedback show bad'; fb.innerHTML=`<b>Not quite —</b> ${c.why}`; }
+  document.getElementById('scoreText').textContent=`Score: ${score} / 8 • Streak: ${streak}`;
+  next.style.display='inline-block'; next.textContent = idx===7 ? 'See Results →' : 'Next Case →';
+};
+next.onclick=()=>{ if(idx<7){ idx++; render(); } else { showEnd(); } };
+function showEnd(){
+  document.getElementById('fill').style.width='100%';
+  let rank = score===8?'🏆 MASTER DETECTIVE': score>=6?'🔍 CASE CRACKER': score>=3?'👀 SHARP EYE':'🌱 ROOKIE';
+  document.getElementById('progText').textContent='Done!';
+  card.style.display='none'; next.style.display='none';
+  const end=document.getElementById('end'); end.style.display='block';
+  end.innerHTML=`<div class="card" style="text-align:center"><h2>You scored ${score} / 8</h2><h1 style="font-size:32px">${rank}</h1><p>You missed ${8-score} — and you still cracked the case. That's the comeback.</p>
+  <a class="btn" href="https://www.paypal.com/ncp/payment/CGSC9WLXJS7HN" target="_blank" rel="noopener">Want the full scripts? Get The Manual — $9.99 →</a><br>
+  <a class="btn black" href="landing.html">See The Manual Page</a>
+  <button class="btn black" onclick="location.reload()" style="border:0;cursor:pointer">Play Again</button>
+  </div>`;
+}
+render();
+</script></body></html>
